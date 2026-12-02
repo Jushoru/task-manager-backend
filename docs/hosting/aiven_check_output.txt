@@ -1,0 +1,48 @@
+Хост: консоль Aiven → SQL Editor (без SSH/psql, запросы введены вручную в веб-интерфейсе)
+Сервис: PostgreSQL (Aiven, тариф Free-1-1gb)
+Дата: 30.11.2026
+
+-- 1. Подключение и версия сервера
+current_user,current_database,current_schema,version
+avnadmin,defaultdb,public,"PostgreSQL 18.7 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.3.1 20260722 (Red Hat 15.3.1-1), 64-bit"
+
+-- 2. Права в текущей схеме
+can_use_schema,can_create_tables
+t,t
+
+-- 3. Лимиты подключений и размер БД
+my_connection_limit,server_connection_limit,database_size
+-1,20,8382 kB
+
+-- 4. Сетевой адрес сервера
+server_ip,server_port
+(пусто),(пусто)
+Примечание: SQL Editor в консоли Aiven проксирует подключение не через обычный TCP-сокет,
+поэтому inet_server_addr()/inet_server_port() вернули NULL. Публичный адрес сервиса указан
+отдельно в Service URI консоли и используется в DATABASE_URL приложения.
+
+-- 5. Смоук-тест CRUD на временной таблице
+CREATE TABLE IF NOT EXISTS hosting_check_probe (id INTEGER PRIMARY KEY, title TEXT NOT NULL);
+  0.180s — Statement completed successfully.
+
+INSERT INTO hosting_check_probe (id, title) VALUES (1, 'probe') RETURNING *;
+id,title
+1,probe
+
+UPDATE hosting_check_probe SET title = 'probe-updated' WHERE id = 1 RETURNING *;
+id,title
+1,probe-updated
+
+SELECT * FROM hosting_check_probe;
+id,title
+1,probe-updated
+
+DELETE FROM hosting_check_probe WHERE id = 1 RETURNING *;
+id,title
+1,probe-updated
+
+DROP TABLE hosting_check_probe;
+  0.119s — Statement completed successfully.
+
+Дополнительно (01.12.2026): та же БД подключена к рабочему бэкенду на Yandex Serverless
+Containers; запросы через Swagger выполняются без VPN, ошибок подключения не возникает.

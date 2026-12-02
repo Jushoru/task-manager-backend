@@ -1,0 +1,55 @@
+Хост: helios.cs.ifmo.ru:2222
+Команда: psql -h pg -d studs -f postgres_check.sql
+Дата: 30.11.2026
+
+--- 1. Подключение и версия сервера ---
+ current_user | current_database | current_schema |                                                                                 version
+--------------+------------------+----------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ s370419      | studs            | s370419        | PostgreSQL 18.3 on amd64-portbld-freebsd14.4, compiled by FreeBSD clang version 19.1.7 (https://github.com/llvm/llvm-project.git llvmorg-19.1.7-0-gcd708029e0b2), 64-bit
+(1 строка)
+
+--- 2. Права в текущей схеме ---
+ can_use_schema | can_create_tables
+----------------+-------------------
+ t              | t
+(1 строка)
+
+--- 3. Лимиты подключений и размер БД ---
+ my_connection_limit | server_connection_limit | database_size
+---------------------+-------------------------+---------------
+                  -1 | 512                     | 5560 MB
+(1 строка)
+
+--- 4. Сетевой адрес сервера ---
+   server_ip   | server_port
+---------------+-------------
+ 192.168.10.80 |        5432
+(1 строка)
+
+--- 5. Смоук-тест CRUD на временной таблице ---
+CREATE TABLE
+ id | title
+----+-------
+  1 | probe
+(1 строка)
+
+INSERT 0 1
+ id |     title
+----+---------------
+  1 | probe-updated
+(1 строка)
+
+UPDATE 1
+ id |     title
+----+---------------
+  1 | probe-updated
+(1 строка)
+
+ id |     title
+----+---------------
+  1 | probe-updated
+(1 строка)
+
+DELETE 1
+DROP TABLE
+--- Готово: конфигурация и CRUD проверены ---
