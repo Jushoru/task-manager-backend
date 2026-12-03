@@ -1,0 +1,7 @@
+# /etc/sudoers.d/task-manager
+# Ставить ТОЛЬКО через visudo (он проверит синтаксис):
+#   sudo visudo -f /etc/sudoers.d/task-manager
+# Даёт деплою из GitHub Actions перезапустить сервис и показать его лог без пароля.
+# Существующие правила для developer (project-frontend, nginx) не меняются.
+
+developer ALL=(root) NOPASSWD: /usr/bin/systemctl restart task-manager, /usr/bin/journalctl -u task-manager -n 50 --no-pager

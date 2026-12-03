@@ -1,0 +1,68 @@
+# /etc/systemd/system/task-manager.service
+#
+# Учебный task-manager (Express). Работает от отдельного системного
+# пользователя taskmanager без shell и sudo, код ему доступен только на чтение.
+# Даже если приложение взломают, процесс не видит /home, продовый сайт и его
+# .env, не может ничего записать на диск и не может ходить в интернет.
+
+[Unit]
+Description=Task Manager (Express + PostgreSQL), учебный проект
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=taskmanager
+Group=taskmanager
+WorkingDirectory=/var/www/task-manager/backend
+
+# Несекретные настройки - здесь. Секреты (DATABASE_URL, API_TOKEN, MOODLE_*) -
+# в файле, который читает только root (systemd читает его до сброса прав).
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3001
+Environment=STATIC_DIR=/var/www/task-manager/frontend
+EnvironmentFile=/etc/task-manager/task-manager.env
+
+ExecStart=/opt/node/bin/node --max-old-space-size=160 src/server.js
+Restart=always
+RestartSec=5
+
+# --- Ресурсы: приложение не сможет отъесть память/CPU у продового сайта ---
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=64
+
+# --- Сеть: только localhost (nginx -> app, app -> postgres) ---
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# --- Песочница ---
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+UMask=0077
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# Запрещённый syscall вернёт ошибку, а не убьёт процесс.
+SystemCallErrorNumber=EPERM
+# MemoryDenyWriteExecute НЕ включать: V8 (JIT) с ним не запускается.
+
+[Install]
+WantedBy=multi-user.target
